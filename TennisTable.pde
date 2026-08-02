@@ -77,4 +77,5 @@ class TennisTable {
   float surfaceY() { return topY; }
   float netTopY() { return topY - netHeight; }
   float netCentreX() { return netX; }
+  float netHalfWidth() { return netW * 0.5; }
 }
