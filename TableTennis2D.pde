@@ -13,15 +13,26 @@ final float MAX_ANGLE = 38;         // range of allowed angles - important for o
 final float SERVE_SPEED = 9.5;      // px/frame
 final float HIT_SPEED = 11;         // px/frame, higher than serve speed
 
+// bat performance parameters
+final float SWING_FRAMES = 18;
+final float BACK_ANGLE = 0.45;
+final float FORE_ANGLE = 0.40;
+final float POWER_BONUS = 1.18;
+
 TennisTable table;
 Ball ball;
 int serveDir = 1;
+Bat[] bats = new Bat[2];
 
 void setup() {
   size(900, 500);
   smooth();
   table = new TennisTable(TABLE_LEFT, TABLE_RIGHT, TABLE_TOP, FLOOR_Y);
   ball = new Ball(table);
+  
+  bats[0] = new Bat(115, +1, 190, 330, color(190, 40, 40));   // red rubber
+  bats[1] = new Bat(785, -1, 190, 330, color(30, 30, 30));    // black rubber
+  
   ball.serve(serveDir);
 }
 
@@ -29,8 +40,28 @@ void draw() {
   drawHall();              // simple backgroudn/environment
   table.display();
   
+  bats[0].moveTo(mouseY);
+  bats[1].moveTo(ball.y);       
+
+  for (int i = 0; i < bats.length; i++) bats[i].update();
+  
   ball.update();
+  
+  for (int i = 0; i < bats.length; i++) bats[i].tryHit(ball);
+  
   ball.display();
+  
+  for (int i = 0; i < bats.length; i++) bats[i].display();
+  
+  float lx = ball.predictLandingX();
+  if (lx > 0) {
+    stroke(255, 80, 80, 200);
+    line(lx, TABLE_TOP - 14, lx, TABLE_TOP);
+    noStroke();
+    fill(255, 200, 200);
+    textAlign(CENTER);
+    text(nf(lx, 0, 0), lx, TABLE_TOP - 20);
+  }
   
   if (ball.offTable()) {
     serveDir = -serveDir;
@@ -47,6 +78,8 @@ void drawHall() {
   stroke(66, 80, 106);
   line(0, FLOOR_Y, width, FLOOR_Y);
 }
+
+void mousePressed() { bats[0].startSwing(); }
 
 void keyPressed() {
   if (key == ' ') {
