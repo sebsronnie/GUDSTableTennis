@@ -10,9 +10,10 @@ class Ball {
   int[] bouncesOnSide = new int[2];   
   boolean serveInFlight = false;
   boolean live = false;
-  float[] bounceMarkX = new float[6];
-  int markCount = 0;
-  
+
+  float serveStrikeY;                 // fixed height a serve is meant to be struck at
+  boolean bouncedThisFrame = false;   // true only on the frame a table bounce actually happens
+
   TennisTable table;
   
   Ball(TennisTable table) {
@@ -37,7 +38,9 @@ class Ball {
     if (!live) {
       return;
     }
-    
+
+    bouncedThisFrame = false;   // cleared every frame, set again only by checkTable()
+
     px = x;
     py = y;
     
@@ -70,24 +73,9 @@ class Ball {
 
     lastBounceSide = (hitX < table.netCentreX()) ? 0 : 1;
     bouncesOnSide[lastBounceSide]++;
-    addMark(hitX);
+    bouncedThisFrame = true;
 
     if (abs(vy) < 1.2) vy = 0;
-  }
-  
-  void addMark(float mx) {
-    bounceMarkX[markCount % bounceMarkX.length] = mx;
-    markCount++;
-    println("bounce " + markCount + " at x=" + nf(mx, 0, 1) + " side=" + lastBounceSide + " counts="+ bouncesOnSide[0] + "/" + bouncesOnSide[1]);
-  }
-  
-  void drawMarks() {
-    int shown = min(markCount, bounceMarkX.length);
-    for (int i = 0; i < shown; i++) {
-      noStroke();
-      fill(255,210,90,140);
-      ellipse(bounceMarkX[i], table.surfaceY() + 3, 7, 5);
-    }
   }
   
   void checkNet() {
@@ -106,8 +94,9 @@ class Ball {
   
   // prepare to start the game by serving
   void tossFor(Bat b) {
-    x = b.x + b.facing * 14;
-    y = table.surfaceY() - 55;
+    serveStrikeY = table.surfaceY() - 55;
+    x = b.x + b.facing * 10;      // inside the blade's 13px capture radius, so no swing is needed
+    y = serveStrikeY;
     px = x;
     py = y;
     vx = 0;
@@ -162,8 +151,16 @@ class Ball {
     if (disc < 0) return -1;
     
     float t = (-b + sqrt(disc)) / (2 * a);
-    
+
     return x + vx * t;
+  }
+
+  // where will the ball be vertically when it reaches this x? (ignores bounces)
+  float predictYAt(float targetX) {
+    if (abs(vx) < 0.001) return y;
+    float t = (targetX - x) / vx;
+    if (t < 0) return y;                       // already past that point
+    return y + vy * t + 0.5 * GRAVITY * t * t;
   }
   
   void clearBounces() { bouncesOnSide[0] = 0; bouncesOnSide[1] = 0; }

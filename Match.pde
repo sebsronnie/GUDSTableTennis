@@ -56,15 +56,15 @@ class Match {
     
     if (state == TOSS) {
       Bat s = bats[server];
-      boolean descending = ball.vy > 0;
-      if (server == 1 && !s.swinging && descending) {          // PC hits the ball on the way down
-        s.startSwing();
-      }
-      if (descending && s.swinging && s.tryHit(ball)) {
+      boolean descending = ball.vy > 0;                          // struck on the way down only
+      boolean inZone = abs(ball.y - ball.serveStrikeY) <= 10;    // and only at the intended height
+
+      if (descending && inZone && s.tryHit(ball)) {
+        s.startSwing();                     // purely cosmetic follow-through
         ball.lastHitter = server;
         ball.serveInFlight = true;
         state = RALLY;
-      }      
+      }
     } else {
       for (int i = 0; i < bats.length; i++) {
         boolean legal = ball.mayStrike(i);
@@ -78,7 +78,9 @@ class Match {
           }
         }
       }
-      judgeBounces();
+      // edge-triggered: only judge on the frame a bounce actually happened,
+      // never on the accumulated state every frame
+      if (ball.bouncedThisFrame) judgeBounces();
       if (state == DEAD) {
         return;
       }
@@ -89,6 +91,35 @@ class Match {
     }    
   }
   
+  // opponent control: track the ball, but step aside for anything that is going long.
+  // a ball that will not land on my half is already the striker's error, so touching
+  // it would be a volley and would hand the point straight back.
+  void driveOpponent() {
+    Bat ai = bats[1];
+    float ready = (ai.minY + ai.maxY) * 0.5;
+
+    if (state == TOSS && server == 1) {         // its own serve: sit at the strike height
+      ai.moveTo(ball.serveStrikeY);
+      return;
+    }
+
+    if (!ball.live || ball.vx <= 0) {           // nothing coming, return to the ready position
+      ai.moveTo(ready);
+      return;
+    }
+
+    boolean notYetBounced = (ball.bouncesOnSide[1] == 0);
+    float landing = ball.predictLandingX();
+    boolean goingLong = notYetBounced && (landing < 0 || landing > ball.table.rightX);
+
+    if (goingLong) {
+      float arriveY = ball.predictYAt(ai.x);    // where it will cross my plane
+      ai.moveTo(abs(arriveY - ai.minY) > abs(arriveY - ai.maxY) ? ai.minY : ai.maxY);
+    } else {
+      ai.moveTo(ball.y);
+    }
+  }
+
   // umpiring
   void judgeBounces() {
     int hitter = ball.lastHitter;
@@ -113,6 +144,7 @@ class Match {
         endPoint(receiver, name(hitter) + " served straight onto the far half - tennis style!");
       } else if (ball.bouncesOnSide[receiver] == 1 && ball.bouncesOnSide[hitter] == 1) {
         ball.serveInFlight = false;        // valid serve, rally is on
+        ball.bouncesOnSide[hitter] = 0;    // the serve's own-half bounce is spent, not a fault
       }
     } else {
       if (ball.bouncesOnSide[hitter] >= 1) {
@@ -171,7 +203,7 @@ class Match {
     
     textSize(12);
     fill(170, 182, 204);
-    text((server == 0 ? "your serve": "PC serve") + " (" + servesLeft + " of 2", width * 0.5, 52);
+    text((server == 0 ? "your serve": "PC serve") + " (" + servesLeft + " of 2)", width * 0.5, 52);
     
     if (message.length() > 0) {
       textSize(15);

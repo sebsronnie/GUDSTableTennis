@@ -47,9 +47,9 @@ void setup() {
 void draw() {
   drawHall();              // simple background/environment
   table.display();
-  
+
   bats[0].moveTo(mouseY);
-  bats[1].moveTo(ball.y);       
+  match.driveOpponent();   // opponent tracks the ball, but dodges anything going long
 
   for (int i = 0; i < bats.length; i++) bats[i].update();
   

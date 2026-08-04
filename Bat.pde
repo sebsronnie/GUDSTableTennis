@@ -60,7 +60,7 @@ class Bat {
   }
   
   boolean inPowerWindow() {
-    return swinging && phase > 0/3 && phase < 0.62;
+    return swinging && phase > 0.3 && phase < 0.62;
   }
   
   // render the paddle - tricky!
