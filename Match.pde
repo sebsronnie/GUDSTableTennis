@@ -22,7 +22,7 @@ class Match {
   }
   
   String name(int p) {
-    return (p == 0) ? "Me" : "Computer";
+    return (p == 0) ? "Me" : "PC";
   }
   
   // serve
@@ -56,19 +56,23 @@ class Match {
     
     if (state == TOSS) {
       Bat s = bats[server];
-      if (server == 1 && !s.swinging && ball.vy > 0) {          // PC hits the ball on the way down
+      boolean descending = ball.vy > 0;
+      if (server == 1 && !s.swinging && descending) {          // PC hits the ball on the way down
         s.startSwing();
       }
-      if (s.swinging && s.tryHit(ball)) {
+      if (descending && s.swinging && s.tryHit(ball)) {
         ball.lastHitter = server;
+        ball.serveInFlight = true;
         state = RALLY;
       }      
     } else {
       for (int i = 0; i < bats.length; i++) {
-        int bouncesBefore = ball.bouncesSinceHit;                // set it here, reset it with tryHit
+        boolean legal = ball.mayStrike(i);
+        //int bouncesBefore = ball.bouncesSinceHit;                // set it here, reset it with tryHit
         if (bats[i].tryHit(ball)) {
           ball.lastHitter = i;
-          if (bouncesBefore == 0) {
+          ball.serveInFlight = false;
+          if (!legal) {
             endPoint(1 - i, name(i) + " hit it before it bounced");
             return;
           }
@@ -87,24 +91,101 @@ class Match {
   
   // umpiring
   void judgeBounces() {
+    int hitter = ball.lastHitter;
+    if (hitter < 0) {
+      return;
+    }
+    int receiver = 1 - hitter;
     
+    if (ball.bouncesOnSide[receiver] >= 2) {
+      endPoint(hitter, name(receiver) + " failed to return");
+      return;
+    }
+    
+    if (ball.bouncesOnSide[hitter] >= 2) {
+      endPoint(receiver, name(hitter) + " bounced it twice on their own half");
+      return;
+    }
+    
+    if (ball.serveInFlight) {
+      // tt serve is supposed to bounce off server's side first
+      if (ball.bouncesOnSide[receiver] == 1 && ball.bouncesOnSide[hitter] == 0) {
+        endPoint(receiver, name(hitter) + " served straight onto the far half - tennis style!");
+      } else if (ball.bouncesOnSide[receiver] == 1 && ball.bouncesOnSide[hitter] == 1) {
+        ball.serveInFlight = false;        // valid serve, rally is on
+      }
+    } else {
+      if (ball.bouncesOnSide[hitter] >= 1) {
+        endPoint(receiver, name(hitter) + " landed it on their side");
+      }
+    }
   }
   
   void judgeDeadBall() {
+    int hitter = ball.lastHitter;
     
+    if (hitter < 0) {                  // toss was never struck
+      endPoint(1 - server, name(server) + " missed their serve");
+      return;
+    }
+    
+    int receiver = 1 - hitter;
+    
+    if (ball.bouncesOnSide[receiver] >= 1) {
+      endPoint(hitter, name(receiver) + " failed to return");
+    } else {
+      endPoint(receiver, name(hitter) + (ball.serveInFlight ? " failed to serve properly " : " sent it long"));
+    }
   }
   
   void newPoint() {
-    
+    servesLeft--;
+    if (servesLeft <= 0) {
+      server = 1 - server;
+      servesLeft = 2;
+    }
+    state = READY;
+    readyTimer = 45;
+    ball.live = false;
+    message = (server == 0) ? "Your serve. Please press SPACE to toss" : "PC to serve";
   }
   
   void endPoint(int winner, String why) {
-    
+    if (state == DEAD) {
+      return;
+    }
+    score[winner]++;
+    message = why + ". Point goes to "+ name(winner);
+    state = DEAD;
+    deadTimer = 90;
+    ball.live = false;
   }
   
   // gameplay details display
   void display() {
+    textAlign(CENTER, TOP);
     
+    fill(235);
+    textSize(30);
+    text(score[0] + " : " + score[1], width * 0.5, 14);
+    
+    textSize(12);
+    fill(170, 182, 204);
+    text((server == 0 ? "your serve": "PC serve") + " (" + servesLeft + " of 2", width * 0.5, 52);
+    
+    if (message.length() > 0) {
+      textSize(15);
+      fill(255, 220, 150);
+      text(message, width * 0.5, height - 42);
+    }
+    
+    if (state == TOSS) {
+      Bat s = bats[server];
+      stroke(255, 220, 150, 110);
+      strokeWeight(1);
+      line(s.x - 34, ball.y, s.x + 34, ball.y);
+      noStroke();
+    }
   }
   
 }

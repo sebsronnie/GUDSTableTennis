@@ -113,16 +113,26 @@ class Bat {
 
     // t is 0 at the wrist end of the blade, 1 at the tip:
     // catch it high and it lifts, catch it low and it drives flat
-    float deg = map(t, 0, 1, MIN_ANGLE, MAX_ANGLE) + random(-1.5, 1.5);
-    deg = constrain(deg, MIN_ANGLE, MAX_ANGLE);
+    //float deg = map(t, 0, 1, MIN_ANGLE, MAX_ANGLE) + random(-1.5, 1.5);
+    //deg = constrain(deg, MIN_ANGLE, MAX_ANGLE);
 
-    float a     = radians(deg);
-    float speed = HIT_SPEED * (inPowerWindow() ? POWER_BONUS : 1.0);
+    //float a     = radians(deg);
+    //float speed = HIT_SPEED * (inPowerWindow() ? POWER_BONUS : 1.0);
+    
+    float loA = b.serving ? SERVE_MIN_ANGLE : MIN_ANGLE;
+    float hiA = b.serving ? SERVE_MAX_ANGLE : MAX_ANGLE;
+    float base = b.serving ? SERVE_SPEED : HIT_SPEED;
+    
+    float deg = map(t, 0, 1, loA, hiA) + random(-1.5, 1.5);
+    deg = constrain(deg, loA, hiA);
+    
+    float a = radians(deg);
+    float speed = base * ((!b.serving && inPowerWindow()) ? POWER_BONUS : 1.0);
 
     b.vx =  facing * speed * cos(a);
     b.vy = -speed * sin(a);
     b.x  = cx + facing * (b.r + bladeW);     // push clear so we cannot re-hit next frame
-    b.bouncesSinceHit = 0;
+    b.clearBounces();
 
     hitCoolDown = 8;
     b.serving = false;

@@ -7,8 +7,11 @@ class Ball {
   int lastHitter = -1;             // 0 = me, 1 = computer, -1 if game is just starting
   int lastBounceSide = -1;         // 0 = left side, 1 = right half
   boolean serving = false;
-  int bouncesSinceHit = 0;    
+  int[] bouncesOnSide = new int[2];   
+  boolean serveInFlight = false;
   boolean live = false;
+  float[] bounceMarkX = new float[6];
+  int markCount = 0;
   
   TennisTable table;
   
@@ -26,7 +29,7 @@ class Ball {
     vx = direction * SERVE_SPEED * cos(angle);
     vy = -HIT_SPEED * sin(angle);
     
-    bouncesSinceHit = 0;
+    //bouncesSinceHit = 0;
     live = true;
   }
   
@@ -48,22 +51,42 @@ class Ball {
   
   void checkTable() {
     float surface = table.surfaceY();
-    
-    // was ball above the surface last frame and below it now?
+
     boolean wasAbove = (py + r) <= surface;
-    boolean nowBelow = (y + r) >= surface;
-    
-    if (wasAbove && nowBelow && table.overTable(x) && vy > 0) {
-      y = surface - r;               // align exactly on surface
-      vy = -vy * BOUNCE;
-      vx *= ROLL_FRICTION;
-      bouncesSinceHit++;
-      lastBounceSide = (x < table.netCentreX()) ? 0 : 1;
-      
-      if (abs(vy) < 1.2) {
-        vy = 0;                      // stop the bouncing, let it roll
-      }
-        
+    boolean nowBelow = (y  + r) >= surface;
+    if (!(wasAbove && nowBelow && vy > 0)) return;
+
+    // where along this frame's travel did the ball actually meet the surface?
+    float span = (y + r) - (py + r);
+    float f    = (span == 0) ? 0 : (surface - (py + r)) / span;
+    float hitX = px + (x - px) * f;
+
+    if (!table.overTable(hitX)) return;      // genuinely missed the table
+
+    x  = hitX;
+    y  = surface - r;
+    vy = -vy * BOUNCE;
+    vx *= ROLL_FRICTION;
+
+    lastBounceSide = (hitX < table.netCentreX()) ? 0 : 1;
+    bouncesOnSide[lastBounceSide]++;
+    addMark(hitX);
+
+    if (abs(vy) < 1.2) vy = 0;
+  }
+  
+  void addMark(float mx) {
+    bounceMarkX[markCount % bounceMarkX.length] = mx;
+    markCount++;
+    println("bounce " + markCount + " at x=" + nf(mx, 0, 1) + " side=" + lastBounceSide + " counts="+ bouncesOnSide[0] + "/" + bouncesOnSide[1]);
+  }
+  
+  void drawMarks() {
+    int shown = min(markCount, bounceMarkX.length);
+    for (int i = 0; i < shown; i++) {
+      noStroke();
+      fill(255,210,90,140);
+      ellipse(bounceMarkX[i], table.surfaceY() + 3, 7, 5);
     }
   }
   
@@ -84,13 +107,14 @@ class Ball {
   // prepare to start the game by serving
   void tossFor(Bat b) {
     x = b.x + b.facing * 14;
-    y = b.y - 20;
+    y = table.surfaceY() - 55;
     px = x;
     py = y;
     vx = 0;
-    vy = -4.5;
+    vy = -3.7;
     
-    bouncesSinceHit = 0;
+    clearBounces();
+    serveInFlight = false;
     lastBounceSide = -1;
     lastHitter = -1;
     serving = true;
@@ -142,4 +166,7 @@ class Ball {
     return x + vx * t;
   }
   
+  void clearBounces() { bouncesOnSide[0] = 0; bouncesOnSide[1] = 0; }
+  int totalBounces() { return bouncesOnSide[0] + bouncesOnSide[1]; }
+  boolean mayStrike(int p) { return bouncesOnSide[p] > 0; }
 }

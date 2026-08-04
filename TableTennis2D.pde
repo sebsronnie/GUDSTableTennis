@@ -10,7 +10,7 @@ final float BOUNCE = 0.89;          // table bounce vertical speed
 final float ROLL_FRICTION = 0.985;  // horizontal speed lost per bounce
 final float MIN_ANGLE = 24;         // degrees above horizontal
 final float MAX_ANGLE = 38;         // range of allowed angles - important for on-table trajectories
-final float SERVE_SPEED = 9.5;      // px/frame
+final float SERVE_SPEED = 8.8;      // px/frame
 final float HIT_SPEED = 11;         // px/frame, higher than serve speed
 
 // bat performance parameters
@@ -19,10 +19,16 @@ final float BACK_ANGLE = 0.45;
 final float FORE_ANGLE = 0.40;
 final float POWER_BONUS = 1.18;
 
+// additional serve parameters - added to refine the serve
+final float SERVE_MIN_ANGLE = -16;
+final float SERVE_MAX_ANGLE = -5;
+
+
 TennisTable table;
 Ball ball;
 int serveDir = 1;
 Bat[] bats = new Bat[2];
+Match match;
 
 void setup() {
   size(900, 500);
@@ -33,11 +39,13 @@ void setup() {
   bats[0] = new Bat(115, +1, 190, 330, color(190, 40, 40));   // red rubber
   bats[1] = new Bat(785, -1, 190, 330, color(30, 30, 30));    // black rubber
   
-  ball.serve(serveDir);
+  //ball.serve(serveDir);
+  
+  match = new Match(ball, bats);
 }
 
 void draw() {
-  drawHall();              // simple backgroudn/environment
+  drawHall();              // simple background/environment
   table.display();
   
   bats[0].moveTo(mouseY);
@@ -45,13 +53,17 @@ void draw() {
 
   for (int i = 0; i < bats.length; i++) bats[i].update();
   
-  ball.update();
+  //ball.update();
   
-  for (int i = 0; i < bats.length; i++) bats[i].tryHit(ball);
+  //for (int i = 0; i < bats.length; i++) bats[i].tryHit(ball);
+  
+  match.update();
   
   ball.display();
   
   for (int i = 0; i < bats.length; i++) bats[i].display();
+  
+  match.display();
   
   /*
   float lx = ball.predictLandingX();    // debugging trajectory - show where ball will land
@@ -65,10 +77,12 @@ void draw() {
   }
   */
   
+  /*
   if (ball.offTable()) {
     serveDir = -serveDir;
     ball.serve(serveDir);
   }
+  */
 }
 
 // background for table to "sit in"
@@ -85,6 +99,6 @@ void mousePressed() { bats[0].startSwing(); }
 
 void keyPressed() {
   if (key == ' ') {
-    ball.serve(serveDir);
+    match.toss();
   }
 }
