@@ -53,7 +53,8 @@ void draw() {
   
   for (int i = 0; i < bats.length; i++) bats[i].display();
   
-  float lx = ball.predictLandingX();
+  /*
+  float lx = ball.predictLandingX();    // debugging trajectory - show where ball will land
   if (lx > 0) {
     stroke(255, 80, 80, 200);
     line(lx, TABLE_TOP - 14, lx, TABLE_TOP);
@@ -62,6 +63,7 @@ void draw() {
     textAlign(CENTER);
     text(nf(lx, 0, 0), lx, TABLE_TOP - 20);
   }
+  */
   
   if (ball.offTable()) {
     serveDir = -serveDir;

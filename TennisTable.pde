@@ -12,7 +12,7 @@ class TennisTable {
   float[] legX;                 // derived screen positions
   
   float netX;
-  float netHeight = 48;
+  float netHeight = 34;
   float netW = 6;
   float clampDrop = 5;          // net stand bottom
   

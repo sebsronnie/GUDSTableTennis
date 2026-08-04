@@ -92,8 +92,12 @@ class Bat {
   
   // collision - hitting the ball
   boolean tryHit(Ball b) {
-    if (hitCoolDown > 0)     return false;
-    if (b.vx * facing >= 0)  return false;   // ball is not travelling toward this bat
+    if (hitCoolDown > 0) {
+      return false;
+    }
+    if (!b.serving && b.vx * facing >= 0) { 
+      return false;   // ball is not travelling toward this bat
+    }
 
     // closest point on the blade segment (wrist -> tip) to the ball centre
     float ax = x, ay = pivotY();
@@ -121,6 +125,7 @@ class Bat {
     b.bouncesSinceHit = 0;
 
     hitCoolDown = 8;
+    b.serving = false;
     return true;
   }
   

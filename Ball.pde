@@ -4,7 +4,10 @@ class Ball {
   float vx, vy;
   float r = 8;
   
-  int bouncesSinceHit = 0;
+  int lastHitter = -1;             // 0 = me, 1 = computer, -1 if game is just starting
+  int lastBounceSide = -1;         // 0 = left side, 1 = right half
+  boolean serving = false;
+  int bouncesSinceHit = 0;    
   boolean live = false;
   
   TennisTable table;
@@ -55,6 +58,7 @@ class Ball {
       vy = -vy * BOUNCE;
       vx *= ROLL_FRICTION;
       bouncesSinceHit++;
+      lastBounceSide = (x < table.netCentreX()) ? 0 : 1;
       
       if (abs(vy) < 1.2) {
         vy = 0;                      // stop the bouncing, let it roll
@@ -75,6 +79,22 @@ class Ball {
       vx *= -0.25;
       vy *= 0.4;
     }
+  }
+  
+  // prepare to start the game by serving
+  void tossFor(Bat b) {
+    x = b.x + b.facing * 14;
+    y = b.y - 20;
+    px = x;
+    py = y;
+    vx = 0;
+    vy = -4.5;
+    
+    bouncesSinceHit = 0;
+    lastBounceSide = -1;
+    lastHitter = -1;
+    serving = true;
+    live = true;
   }
   
   void display() {
